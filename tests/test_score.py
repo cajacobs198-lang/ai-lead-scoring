@@ -41,7 +41,7 @@ def test_bad_lead_low_score():
 
 
 def test_score_capped_at_100():
-    from scoring.rules import RuleSet, Signal
+    from scoring.rules import RuleSet
     from scoring import score as score_mod
 
     # Many positive rules should still cap at 100.
