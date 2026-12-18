@@ -21,17 +21,19 @@ def safe_eval(expr: str, lead: dict) -> Any:
     """Evaluate a rule expression with no attribute access and a fixed builtin set."""
     tree = ast.parse(expr, mode="eval")
 
-    def walk(n):
+    def walk(n, env):
         if isinstance(n, ast.Expression):
-            return walk(n.body)
+            return walk(n.body, env)
         if isinstance(n, ast.Constant):
             return n.value
         if isinstance(n, ast.Name):
+            if n.id in env:
+                return env[n.id]
             if n.id in _BUILTINS:
                 return _BUILTINS[n.id]
             return lead.get(n.id)
         if isinstance(n, ast.BoolOp):
-            vals = [walk(v) for v in n.values]
+            vals = [walk(v, env) for v in n.values]
             if isinstance(n.op, ast.And):
                 out = True
                 for v in vals:
@@ -42,35 +44,46 @@ def safe_eval(expr: str, lead: dict) -> Any:
                 out = out or v
             return out
         if isinstance(n, ast.UnaryOp):
-            return _OPS[type(n.op)](walk(n.operand))
+            return _OPS[type(n.op)](walk(n.operand, env))
         if isinstance(n, ast.BinOp):
-            return _OPS[type(n.op)](walk(n.left), walk(n.right))
+            return _OPS[type(n.op)](walk(n.left, env), walk(n.right, env))
         if isinstance(n, ast.Compare):
-            left = walk(n.left)
+            left = walk(n.left, env)
             for opn, right_node in zip(n.ops, n.comparators):
-                right = walk(right_node)
+                right = walk(right_node, env)
                 if not _OPS[type(opn)](left, right):
                     return False
                 left = right
             return True
         if isinstance(n, ast.List):
-            return [walk(e) for e in n.elts]
+            return [walk(e, env) for e in n.elts]
         if isinstance(n, ast.Tuple):
-            return tuple(walk(e) for e in n.elts)
+            return tuple(walk(e, env) for e in n.elts)
         if isinstance(n, ast.Set):
-            return {walk(e) for e in n.elts}
+            return {walk(e, env) for e in n.elts}
         if isinstance(n, ast.Subscript):
-            return walk(n.value)[walk(n.slice)]
+            return walk(n.value, env)[walk(n.slice, env)]
         if isinstance(n, ast.GeneratorExp):
-            # only support single-source comprehensions
-            return (walk(n.elt) for _ in walk(n.generators[0].iter))
+            # Only single-variable, single-source comprehensions: (expr for x in items if cond)
+            if len(n.generators) != 1 or not isinstance(n.generators[0].target, ast.Name):
+                raise ValueError("only single-variable comprehensions are supported")
+            gen = n.generators[0]
+            items = walk(gen.iter, env)
+
+            def results():
+                for item in items:
+                    scope = {**env, gen.target.id: item}
+                    if all(walk(cond, scope) for cond in gen.ifs):
+                        yield walk(n.elt, scope)
+
+            return results()
         if isinstance(n, ast.Call):
-            f = walk(n.func)
-            args = [walk(a) for a in n.args]
+            f = walk(n.func, env)
+            args = [walk(a, env) for a in n.args]
             return f(*args)
         raise ValueError(f"unsupported node {type(n).__name__}")
 
-    return walk(tree)
+    return walk(tree, {})
 
 
 @dataclass
