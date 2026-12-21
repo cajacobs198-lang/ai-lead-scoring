@@ -13,3 +13,6 @@ jobs:
           pip install -e .
       - run: ruff check .
       - run: pytest -v --cov=src
+      - name: Run the offline README example
+        run: |
+          python -m scoring.cli score --input data/sample_leads.json --rules rules.yaml --no-llm

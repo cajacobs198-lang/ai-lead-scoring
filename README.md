@@ -19,18 +19,44 @@ python -m pip install -e .
 python -m scoring.cli score --input data/sample_leads.json --rules rules.yaml --no-llm
 ```
 
-Sample output:
+First result from the offline command
 
 ```json
 {
   "lead": "sara@notion.so",
-  "score": 82,
+  "score": 73,
   "tier": "A",
   "signals": [
-    {"name": "company_size_fit", "weight": 20, "source": "rule", "reason": "800 employees in [200, 5000]"},
-    {"name": "icp_industry", "weight": 15, "source": "rule", "reason": "industry='Productivity Software' in target list"},
-    {"name": "seniority", "weight": 25, "source": "rule", "reason": "title contains 'Director' (decision-maker)"},
-    {"name": "intent", "weight": 22, "source": "llm", "reason": "Recent job posting for 'Sales Engineer' indicates active GTM expansion"}
+    {
+      "name": "company_size_fit",
+      "weight": 20,
+      "source": "rule",
+      "reason": "800 employees in [200, 5000]"
+    },
+    {
+      "name": "icp_industry",
+      "weight": 15,
+      "source": "rule",
+      "reason": "industry='Productivity Software' in target list"
+    },
+    {
+      "name": "target_country",
+      "weight": 5,
+      "source": "rule",
+      "reason": "country=US in target list"
+    },
+    {
+      "name": "seniority",
+      "weight": 25,
+      "source": "rule",
+      "reason": "title contains decision-maker keyword"
+    },
+    {
+      "name": "tech_signal",
+      "weight": 8,
+      "source": "rule",
+      "reason": "already runs Salesforce (compatible stack)"
+    }
   ]
 }
 ```
