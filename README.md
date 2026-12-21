@@ -1,17 +1,22 @@
 # ai-lead-scoring
 
-A hybrid lead-scoring engine. Deterministic YAML rules handle the things that should never be ambiguous ("is the company between 200 and 5,000 employees? +20"), and a Claude-powered classifier handles the things that genuinely require judgment ("does the prospect's recent blog post or job opening signal that they're actively shopping for what we sell?"). Every score comes back with a per-signal breakdown so RevOps can audit it and reps can use it to prioritize.
+Score leads with YAML rules and inspect the points awarded for each signal. An optional Claude classifier adds fit and intent signals.
 
 ## The GTM problem this solves
 
 Most lead scoring lives in marketing automation as a flat point system that nobody can audit and that drifts wildly from sales reality. The opposite extreme — "let an LLM read the lead and give it a number" — is unauditable and rate-limit-exposed. This project takes both halves seriously: rules for the cheap, fast, deterministic part; LLM only for the parts where it adds judgment that rules can't. The output is one number plus an explanation, and the explanation is the asset.
 
+## What does the classifier add?
+
+The [paired test](tests/test_score.py) scores one sample director of revenue operations at 73 with rules alone. Adding fixed classifier responses of 0.9 for fit and 0.7 for intent raises the capped score to 100. Both remain tier A. This checks the weighting logic. It does not measure Claude accuracy. To try live classification, set `ANTHROPIC_API_KEY` and omit `--no-llm`.
+
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-...   # optional; without it, only rules fire
-python -m scoring.cli score --input data/sample_leads.json --rules rules.yaml
+python -m pip install -r requirements.txt
+python -m pip install -e .
+
+python -m scoring.cli score --input data/sample_leads.json --rules rules.yaml --no-llm
 ```
 
 Sample output:

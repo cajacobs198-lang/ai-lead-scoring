@@ -60,3 +60,12 @@ def test_tier_for():
     assert tier_for(60, tiers) == "B"
     assert tier_for(40, tiers) == "C"
     assert tier_for(10, tiers) == "D"
+
+
+def test_same_lead_with_and_without_classifier():
+    rules = load_rules("rules.yaml")
+    hybrid = score_lead(GOOD_LEAD, rules, classify_fn=_stub_llm)
+    rules.llm_enabled = False
+    baseline = score_lead(GOOD_LEAD, rules)
+    assert (baseline["score"], hybrid["score"]) == (73, 100)
+    assert baseline["tier"] == hybrid["tier"] == "A"
