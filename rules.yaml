@@ -31,7 +31,7 @@ rules:
     reason: "title contains decision-maker keyword"
 
   - name: department_fit
-    when: "any(d in (title or '').lower() for d in ['revenue', 'sales', 'marketing', 'growth'])"
+    when: "any(d in title_lower for d in ['revenue', 'sales', 'marketing', 'growth'])"
     weight: 10
     reason: "title in target department"
 

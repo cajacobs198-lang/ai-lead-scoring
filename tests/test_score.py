@@ -67,5 +67,23 @@ def test_same_lead_with_and_without_classifier():
     hybrid = score_lead(GOOD_LEAD, rules, classify_fn=_stub_llm)
     rules.llm_enabled = False
     baseline = score_lead(GOOD_LEAD, rules)
-    assert (baseline["score"], hybrid["score"]) == (73, 100)
+    assert (baseline["score"], hybrid["score"]) == (83, 100)
     assert baseline["tier"] == hybrid["tier"] == "A"
+
+
+def test_department_keeps_revenue_director_in_tier_a_without_salesforce():
+    rules = load_rules("rules.yaml")
+    rules.llm_enabled = False
+    lead = {**GOOD_LEAD, "technologies": []}
+    result = score_lead(lead, rules)
+    assert (result["score"], result["tier"]) == (75, "A")
+    assert {s["name"]: s["weight"] for s in result["signals"]} == {
+        "company_size_fit": 20,
+        "icp_industry": 15,
+        "target_country": 5,
+        "seniority": 25,
+        "department_fit": 10,
+    }
+
+    control = score_lead({**lead, "title": "Director of Accounting"}, rules)
+    assert (control["score"], control["tier"]) == (65, "B")

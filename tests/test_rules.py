@@ -24,6 +24,32 @@ def test_safe_eval_blocks_attribute_access():
         safe_eval("x.__class__", {"x": 1})
 
 
+@pytest.mark.parametrize("expr", ["title.lower()", "True or unknown()", "x ** 2", "x >"])
+def test_invalid_condition_rejected_at_load(tmp_path, expr):
+    path = tmp_path / "rules.yaml"
+    path.write_text(f'rules:\n  - name: broken\n    when: "{expr}"\n')
+    with pytest.raises(ValueError, match="broken"):
+        load_rules(path)
+
+
+def test_malformed_input_reports_the_affected_rule():
+    with pytest.raises(ValueError, match="company_size_fit"):
+        apply_rules({"employee_count": "many"}, load_rules("rules.yaml"))
+
+
+def test_guarded_expression_skips_missing_values():
+    assert safe_eval("size is not None and size > 10", {}) is False
+    assert safe_eval("size is None or size > 10", {}) is True
+
+
+@pytest.mark.parametrize("title, expected", [("Director of SALES", True), (None, False)])
+def test_department_matches_normalized_title_without_mutating_input(title, expected):
+    lead = {"title": title, "title_lower": "sales"}
+    signals = apply_rules(lead, load_rules("rules.yaml"))
+    assert any(s.name == "department_fit" for s in signals) is expected
+    assert lead == {"title": title, "title_lower": "sales"}
+
+
 def test_load_and_apply(tmp_path):
     yaml = tmp_path / "r.yaml"
     yaml.write_text("""
